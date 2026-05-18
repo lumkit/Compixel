@@ -1,4 +1,4 @@
-package io.github.lumkit.compixel.engine
+package io.github.lumkit.compixel.window
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.focusable

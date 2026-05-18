@@ -14,7 +14,7 @@ import io.github.lumkit.compixel.core.render.RenderFrame
 import io.github.lumkit.compixel.core.scene.Component
 import io.github.lumkit.compixel.core.scene.Entity
 import io.github.lumkit.compixel.core.scene.Scene
-import io.github.lumkit.compixel.engine.CompixelSurface
+import io.github.lumkit.compixel.window.CompixelSurface
 
 class PlayerControlComponent(
     private val speed: Float = 300f,
@@ -45,7 +45,7 @@ class CameraFollowComponent(
     override fun update(entity: Entity, dt: Float) {
         val target = Vec2(entity.x, entity.y)
         val diff = target - camera.position
-        camera.position = camera.position + diff * (smoothing * dt).coerceAtMost(1f)
+        camera.position += diff * (smoothing * dt).coerceAtMost(1f)
     }
 }
 

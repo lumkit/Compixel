@@ -48,18 +48,16 @@ kotlin {
 
     sourceSets {
         androidMain.dependencies {
-            implementation(libs.compose.uiToolingPreview)
+
         }
         commonMain.dependencies {
-            implementation(libs.compose.runtime)
-            implementation(libs.compose.foundation)
-            implementation(libs.compose.uiToolingPreview)
+
         }
         commonTest.dependencies {
-            implementation(libs.kotlin.test)
+
         }
         jsMain.dependencies {
-            implementation(libs.wrappers.browser)
+
         }
     }
 }

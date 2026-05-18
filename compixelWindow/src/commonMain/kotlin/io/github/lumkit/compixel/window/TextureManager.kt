@@ -1,4 +1,4 @@
-package io.github.lumkit.compixel.engine
+package io.github.lumkit.compixel.window
 
 import androidx.compose.ui.graphics.ImageBitmap
 import io.github.lumkit.compixel.core.resource.TextureHandle

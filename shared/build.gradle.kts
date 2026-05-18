@@ -60,7 +60,7 @@ kotlin {
             implementation(libs.androidx.lifecycle.viewmodelCompose)
             implementation(libs.androidx.lifecycle.runtimeCompose)
 
-            implementation(projects.compixelCore)
+            implementation(projects.compixelWindow)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

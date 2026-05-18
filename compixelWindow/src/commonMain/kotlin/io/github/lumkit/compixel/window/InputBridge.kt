@@ -1,4 +1,4 @@
-package io.github.lumkit.compixel.engine
+package io.github.lumkit.compixel.window
 
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.KeyEventType
