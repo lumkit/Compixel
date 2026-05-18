@@ -21,21 +21,28 @@ class InputStateTest {
     }
 
     @Test
-    fun justPressedClearsAfterEndFrame() {
+    fun justPressedAvailableAfterEndFrame() {
         val state = InputState()
         state.onKeyDown(Key.A)
-        assertTrue(state.isKeyJustPressed(Key.A))
+        // pending → not yet active
         state.endFrame()
+        // now promoted to active
+        assertTrue(state.isKeyJustPressed(Key.A))
+        assertTrue(state.isKeyDown(Key.A))
+        state.endFrame()
+        // cleared
         assertFalse(state.isKeyJustPressed(Key.A))
         assertTrue(state.isKeyDown(Key.A))
     }
 
     @Test
-    fun justReleasedClearsAfterEndFrame() {
+    fun justReleasedAvailableAfterEndFrame() {
         val state = InputState()
         state.onKeyDown(Key.S)
         state.endFrame()
         state.onKeyUp(Key.S)
+        state.endFrame()
+        // promoted to active
         assertTrue(state.isKeyJustReleased(Key.S))
         state.endFrame()
         assertFalse(state.isKeyJustReleased(Key.S))
@@ -46,7 +53,11 @@ class InputStateTest {
         val state = InputState()
         state.onKeyDown(Key.D)
         state.endFrame()
+        assertTrue(state.isKeyJustPressed(Key.D))
+        state.endFrame()
+        // key still held, no new press
         state.onKeyDown(Key.D)
+        state.endFrame()
         assertFalse(state.isKeyJustPressed(Key.D))
     }
 
@@ -56,11 +67,13 @@ class InputStateTest {
         assertFalse(state.isPointerDown)
         state.onPointerDown(Vec2(10f, 20f))
         assertTrue(state.isPointerDown)
+        state.endFrame()
         assertTrue(state.isPointerJustPressed())
         state.endFrame()
         assertFalse(state.isPointerJustPressed())
         state.onPointerUp(Vec2(10f, 20f))
         assertFalse(state.isPointerDown)
+        state.endFrame()
         assertTrue(state.isPointerJustReleased())
         state.endFrame()
         assertFalse(state.isPointerJustReleased())

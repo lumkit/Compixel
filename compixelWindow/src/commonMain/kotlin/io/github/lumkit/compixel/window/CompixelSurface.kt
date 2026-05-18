@@ -15,7 +15,14 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import io.github.lumkit.compixel.core.camera.Camera2D
 import io.github.lumkit.compixel.core.loop.GameLoop
+import io.github.lumkit.compixel.core.math.Vec2
 import io.github.lumkit.compixel.core.render.RenderCommand
+
+private data class FrameSnapshot(
+    val commands: List<RenderCommand>,
+    val cameraPosition: Vec2,
+    val cameraZoom: Float
+)
 
 @Composable
 fun CompixelSurface(
@@ -24,13 +31,20 @@ fun CompixelSurface(
     camera: Camera2D? = null,
     textureManager: TextureManager? = null
 ) {
-    var commands by remember { mutableStateOf(emptyList<RenderCommand>()) }
+    var frame by remember {
+        mutableStateOf(FrameSnapshot(emptyList(), camera?.position ?: Vec2.ZERO, camera?.zoom ?: 1f))
+    }
     val focusRequester = remember { FocusRequester() }
 
     LaunchedEffect(gameLoop) {
         while (true) {
             withFrameNanos { nanos ->
-                commands = gameLoop.tick(nanos)
+                val cmds = gameLoop.tick(nanos)
+                frame = FrameSnapshot(
+                    commands = cmds,
+                    cameraPosition = camera?.position ?: Vec2.ZERO,
+                    cameraZoom = camera?.zoom ?: 1f
+                )
             }
         }
     }
@@ -45,18 +59,19 @@ fun CompixelSurface(
             .focusable()
             .compixelInput(gameLoop.input)
     ) {
+        val snapshot = frame
         if (camera != null) {
             val vpSize = size
-            val offsetX = vpSize.width / 2f - camera.position.x * camera.zoom
-            val offsetY = vpSize.height / 2f - camera.position.y * camera.zoom
+            val offsetX = vpSize.width / 2f - snapshot.cameraPosition.x * snapshot.cameraZoom
+            val offsetY = vpSize.height / 2f - snapshot.cameraPosition.y * snapshot.cameraZoom
             withTransform({
                 translate(left = offsetX, top = offsetY)
-                scale(scaleX = camera.zoom, scaleY = camera.zoom, pivot = Offset.Zero)
+                scale(scaleX = snapshot.cameraZoom, scaleY = snapshot.cameraZoom, pivot = Offset.Zero)
             }) {
-                renderCommands(commands, textureManager)
+                renderCommands(snapshot.commands, textureManager)
             }
         } else {
-            renderCommands(commands, textureManager)
+            renderCommands(snapshot.commands, textureManager)
         }
     }
 }

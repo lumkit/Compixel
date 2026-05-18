@@ -2,7 +2,7 @@ package io.github.lumkit.compixel.core.scene
 
 import io.github.lumkit.compixel.core.render.RenderFrame
 
-class Scene {
+open class Scene {
     val entities = mutableListOf<Entity>()
 
     fun addEntity(entity: Entity): Entity {
@@ -14,11 +14,20 @@ class Scene {
         entities.remove(entity)
     }
 
-    fun update(dt: Float) {
+    open fun update(dt: Float) {
         entities.forEach { it.update(dt) }
     }
 
-    fun render(frame: RenderFrame) {
+    open fun lateUpdate(dt: Float) {
+        entities.forEach { it.lateUpdate(dt) }
+    }
+
+    open fun render(frame: RenderFrame) {
         entities.forEach { it.render(frame) }
     }
+
+    open fun onEnter() {}
+    open fun onExit() {}
+    open fun onPause() {}
+    open fun onResume() {}
 }

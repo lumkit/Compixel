@@ -4,32 +4,37 @@ import io.github.lumkit.compixel.core.math.Vec2
 
 class InputState {
     private val keysDown = mutableSetOf<Key>()
-    private val keysJustPressed = mutableSetOf<Key>()
-    private val keysJustReleased = mutableSetOf<Key>()
+
+    private val pendingPressed = mutableSetOf<Key>()
+    private val pendingReleased = mutableSetOf<Key>()
+    private var activePressed = mutableSetOf<Key>()
+    private var activeReleased = mutableSetOf<Key>()
 
     var pointerPosition: Vec2 = Vec2.ZERO
         private set
     var isPointerDown: Boolean = false
         private set
-    private var pointerJustPressed = false
-    private var pointerJustReleased = false
+    private var pendingPointerPressed = false
+    private var pendingPointerReleased = false
+    private var activePointerPressed = false
+    private var activePointerReleased = false
 
     fun isKeyDown(key: Key): Boolean = key in keysDown
-    fun isKeyJustPressed(key: Key): Boolean = key in keysJustPressed
-    fun isKeyJustReleased(key: Key): Boolean = key in keysJustReleased
-    fun isPointerJustPressed(): Boolean = pointerJustPressed
-    fun isPointerJustReleased(): Boolean = pointerJustReleased
+    fun isKeyJustPressed(key: Key): Boolean = key in activePressed
+    fun isKeyJustReleased(key: Key): Boolean = key in activeReleased
+    fun isPointerJustPressed(): Boolean = activePointerPressed
+    fun isPointerJustReleased(): Boolean = activePointerReleased
 
     fun onKeyDown(key: Key) {
         if (key !in keysDown) {
-            keysJustPressed.add(key)
+            pendingPressed.add(key)
         }
         keysDown.add(key)
     }
 
     fun onKeyUp(key: Key) {
         if (key in keysDown) {
-            keysJustReleased.add(key)
+            pendingReleased.add(key)
         }
         keysDown.remove(key)
     }
@@ -41,7 +46,7 @@ class InputState {
     fun onPointerDown(position: Vec2) {
         pointerPosition = position
         if (!isPointerDown) {
-            pointerJustPressed = true
+            pendingPointerPressed = true
         }
         isPointerDown = true
     }
@@ -49,15 +54,19 @@ class InputState {
     fun onPointerUp(position: Vec2) {
         pointerPosition = position
         if (isPointerDown) {
-            pointerJustReleased = true
+            pendingPointerReleased = true
         }
         isPointerDown = false
     }
 
     fun endFrame() {
-        keysJustPressed.clear()
-        keysJustReleased.clear()
-        pointerJustPressed = false
-        pointerJustReleased = false
+        activePressed = pendingPressed.toMutableSet()
+        activeReleased = pendingReleased.toMutableSet()
+        pendingPressed.clear()
+        pendingReleased.clear()
+        activePointerPressed = pendingPointerPressed
+        activePointerReleased = pendingPointerReleased
+        pendingPointerPressed = false
+        pendingPointerReleased = false
     }
 }

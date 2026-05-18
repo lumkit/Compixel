@@ -19,6 +19,10 @@ class Entity {
         components.forEach { it.update(this, dt) }
     }
 
+    fun lateUpdate(dt: Float) {
+        components.forEach { it.lateUpdate(this, dt) }
+    }
+
     fun render(frame: RenderFrame) {
         components.forEach { it.render(this, frame) }
     }

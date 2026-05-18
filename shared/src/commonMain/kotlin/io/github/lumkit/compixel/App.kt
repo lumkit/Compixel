@@ -9,32 +9,49 @@ import io.github.lumkit.compixel.core.input.InputState
 import io.github.lumkit.compixel.core.input.Key
 import io.github.lumkit.compixel.core.loop.GameLoop
 import io.github.lumkit.compixel.core.math.Vec2
+import io.github.lumkit.compixel.core.physics.Collider
+import io.github.lumkit.compixel.core.physics.ColliderComponent
+import io.github.lumkit.compixel.core.physics.PhysicsWorld
+import io.github.lumkit.compixel.core.physics.RigidBodyComponent
 import io.github.lumkit.compixel.core.render.RenderCommand
 import io.github.lumkit.compixel.core.render.RenderFrame
 import io.github.lumkit.compixel.core.scene.Component
 import io.github.lumkit.compixel.core.scene.Entity
 import io.github.lumkit.compixel.core.scene.Scene
+import io.github.lumkit.compixel.core.scene.SceneManager
 import io.github.lumkit.compixel.window.CompixelSurface
 
 class PlayerControlComponent(
     private val speed: Float = 300f,
     private val input: InputState
 ) : Component {
+    private val rb get() = _entity?.getComponent<RigidBodyComponent>()
+    private var _entity: Entity? = null
+    private var onGround = false
+
     override fun update(entity: Entity, dt: Float) {
+        _entity = entity
         var dx = 0f
-        var dy = 0f
-        if (input.isKeyDown(Key.W) || input.isKeyDown(Key.UP)) dy -= 1f
-        if (input.isKeyDown(Key.S) || input.isKeyDown(Key.DOWN)) dy += 1f
         if (input.isKeyDown(Key.A) || input.isKeyDown(Key.LEFT)) dx -= 1f
         if (input.isKeyDown(Key.D) || input.isKeyDown(Key.RIGHT)) dx += 1f
-        val dir = Vec2(dx, dy)
-        val move = if (dir.length() > 0f) dir.normalized() * (speed * dt) else Vec2.ZERO
-        entity.x += move.x
-        entity.y += move.y
+
+        rb?.let { body ->
+            body.velocity = Vec2(dx * speed, body.velocity.y)
+            if ((input.isKeyJustPressed(Key.W) || input.isKeyJustPressed(Key.UP) || input.isKeyJustPressed(Key.SPACE)) && onGround) {
+                body.velocity = Vec2(body.velocity.x, -500f)
+                onGround = false
+            }
+        }
+
+        if (entity.y >= 400f && (rb?.velocity?.y ?: 0f) >= 0f) {
+            entity.y = 400f
+            rb?.let { it.velocity = Vec2(it.velocity.x, 0f) }
+            onGround = true
+        }
     }
 
     override fun render(entity: Entity, frame: RenderFrame) {
-        frame.submit(RenderCommand.DrawRect(entity.x - 25f, entity.y - 25f, 50f, 50f, 0xFF_FFC107))
+        frame.submit(RenderCommand.DrawRect(entity.x - 25f, entity.y - 50f, 50f, 50f, 0xFF_FFC107))
     }
 }
 
@@ -49,27 +66,39 @@ class CameraFollowComponent(
     }
 }
 
-class BouncingRectComponent(
+class ColorFlashComponent(
+    private val normalColor: Long = 0xFF_42A5F5,
+    private val flashColor: Long = 0xFF_FF5722,
     private val width: Float = 80f,
-    private val height: Float = 80f,
-    private val color: Long = 0xFF_42A5F5,
-    private val boundsWidth: Float = 2000f,
-    private val boundsHeight: Float = 2000f
+    private val height: Float = 80f
 ) : Component {
-    private var vx = 200f
-    private var vy = 150f
+    private var flashTimer = 0f
+
+    fun flash() { flashTimer = 0.3f }
 
     override fun update(entity: Entity, dt: Float) {
-        entity.x += vx * dt
-        entity.y += vy * dt
-        if (entity.x < -boundsWidth / 2) { entity.x = -boundsWidth / 2; vx = -vx }
-        if (entity.y < -boundsHeight / 2) { entity.y = -boundsHeight / 2; vy = -vy }
-        if (entity.x + width > boundsWidth / 2) { entity.x = boundsWidth / 2 - width; vx = -vx }
-        if (entity.y + height > boundsHeight / 2) { entity.y = boundsHeight / 2 - height; vy = -vy }
+        if (flashTimer > 0f) flashTimer -= dt
     }
 
     override fun render(entity: Entity, frame: RenderFrame) {
+        val color = if (flashTimer > 0f) flashColor else normalColor
         frame.submit(RenderCommand.DrawRect(entity.x, entity.y, width, height, color))
+    }
+}
+
+class PauseOverlayComponent(
+    private val sceneManager: SceneManager,
+    private val input: InputState
+) : Component {
+    override fun update(entity: Entity, dt: Float) {
+        if (input.isKeyJustPressed(Key.ESCAPE)) {
+            sceneManager.pop()
+        }
+    }
+
+    override fun render(entity: Entity, frame: RenderFrame) {
+        frame.submit(RenderCommand.Clear(0xCC_000000))
+        frame.submit(RenderCommand.DrawRect(300f, 250f, 200f, 100f, 0xFF_333333))
     }
 }
 
@@ -96,30 +125,81 @@ class BackgroundComponent(private val color: Long = 0xFF_1A1A2E) : Component {
     }
 }
 
+class PauseKeyComponent(
+    private val input: InputState,
+    private val sceneManager: SceneManager
+) : Component {
+    override fun update(entity: Entity, dt: Float) {
+        if (input.isKeyJustPressed(Key.ESCAPE)) {
+            val pauseScene = Scene()
+            pauseScene.addEntity(Entity().apply {
+                addComponent(PauseOverlayComponent(sceneManager, input))
+            })
+            sceneManager.push(pauseScene)
+        }
+    }
+}
+
 @Composable
 fun App() {
     val camera = remember { Camera2D() }
     val gameLoop = remember {
         val input = InputState()
-        val scene = Scene()
-        scene.addEntity(Entity().apply {
+        val physicsWorld = PhysicsWorld()
+        val sceneManager = SceneManager()
+
+        val gameScene = Scene()
+        gameScene.addEntity(Entity().apply {
             addComponent(BackgroundComponent())
             addComponent(GridComponent())
         })
-        scene.addEntity(Entity().apply {
-            x = -200f; y = 100f
-            addComponent(BouncingRectComponent(color = 0xFF_42A5F5))
-        })
-        scene.addEntity(Entity().apply {
-            x = 300f; y = -200f
-            addComponent(BouncingRectComponent(width = 50f, height = 50f, color = 0xFF_EF5350))
-        })
-        scene.addEntity(Entity().apply {
-            x = 0f; y = 0f
+
+        val obstacle1 = Entity().apply {
+            x = -200f; y = 350f
+            val flash = ColorFlashComponent(width = 80f, height = 80f)
+            addComponent(flash)
+            addComponent(ColliderComponent(
+                collider = Collider.Box(width = 80f, height = 80f),
+                onCollision = { _, _ -> flash.flash() }
+            ))
+        }
+        gameScene.addEntity(obstacle1)
+
+        val obstacle2 = Entity().apply {
+            x = 200f; y = 300f
+            val flash = ColorFlashComponent(
+                width = 60f, height = 60f,
+                normalColor = 0xFF_66BB6A, flashColor = 0xFF_FFEB3B
+            )
+            addComponent(flash)
+            addComponent(ColliderComponent(
+                collider = Collider.Box(width = 60f, height = 60f),
+                onCollision = { _, _ -> flash.flash() }
+            ))
+        }
+        gameScene.addEntity(obstacle2)
+
+        gameScene.addEntity(Entity().apply {
+            x = 0f; y = 300f
             addComponent(PlayerControlComponent(input = input))
             addComponent(CameraFollowComponent(camera = camera))
+            addComponent(RigidBodyComponent(gravityScale = 1f))
+            addComponent(ColliderComponent(
+                collider = Collider.Box(offsetX = -25f, offsetY = -50f, width = 50f, height = 50f)
+            ))
         })
-        GameLoop(scene, input)
+
+        gameScene.addEntity(Entity().apply {
+            addComponent(PauseKeyComponent(input, sceneManager))
+        })
+
+        sceneManager.push(gameScene)
+
+        GameLoop(
+            input = input,
+            physicsWorld = physicsWorld,
+            sceneManager = sceneManager
+        )
     }
 
     CompixelSurface(
