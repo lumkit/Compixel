@@ -1,4 +1,4 @@
-rootProject.name = "Compixel"
+rootProject.name = "compixel"
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 pluginManagement {
@@ -36,5 +36,5 @@ include(":androidApp")
 include(":desktopApp")
 include(":shared")
 include(":webApp")
-include(":compixelCore")
-include(":compixelWindow")
+include(":compixel-core")
+include(":compixel-window")
