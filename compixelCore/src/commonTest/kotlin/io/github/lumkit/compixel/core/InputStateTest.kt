@@ -62,6 +62,19 @@ class InputStateTest {
     }
 
     @Test
+    fun beginAndEndUpdateConsumeOneShotEventsPerUpdate() {
+        val state = InputState()
+
+        state.onKeyDown(Key.SPACE)
+        state.beginUpdate()
+        assertTrue(state.isKeyJustPressed(Key.SPACE))
+
+        state.endUpdate()
+        assertFalse(state.isKeyJustPressed(Key.SPACE))
+        assertTrue(state.isKeyDown(Key.SPACE))
+    }
+
+    @Test
     fun pointerDownAndUp() {
         val state = InputState()
         assertFalse(state.isPointerDown)

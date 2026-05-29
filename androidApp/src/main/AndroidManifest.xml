@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:tools="http://schemas.android.com/tools" xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application
             android:allowBackup="true"
@@ -10,13 +10,19 @@
             android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity
                 android:exported="true"
-                android:name=".MainActivity">
+                android:name=".MainActivity"
+                android:screenOrientation="sensorLandscape"
+                android:configChanges="orientation|keyboardHidden|screenSize|smallestScreenSize"
+                tools:ignore="DiscouragedApi">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
 
                 <category android:name="android.intent.category.LAUNCHER"/>
+
+                <category android:name="android.intent.category.GAME"/>
             </intent-filter>
         </activity>
+
     </application>
 
 </manifest>

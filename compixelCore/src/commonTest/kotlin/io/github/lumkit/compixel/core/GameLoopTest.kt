@@ -1,5 +1,7 @@
 package io.github.lumkit.compixel.core
 
+import io.github.lumkit.compixel.core.input.InputState
+import io.github.lumkit.compixel.core.input.Key
 import io.github.lumkit.compixel.core.loop.GameLoop
 import io.github.lumkit.compixel.core.render.RenderCommand
 import io.github.lumkit.compixel.core.render.RenderFrame
@@ -86,5 +88,36 @@ class GameLoopTest {
         scene.addEntity(Entity().apply { addComponent(component) })
         loop.tick(100_000_000L)
         assertEquals(0, updateCount)
+    }
+
+    @Test
+    fun pressAndReleaseBetweenRenderFramesIsVisibleOnNextFixedUpdate() {
+        var justPressedSeen = 0
+        var justReleasedSeen = 0
+        val input = InputState()
+        val component = object : Component {
+            override fun update(entity: Entity, dt: Float) {
+                if (input.isKeyJustPressed(Key.SPACE)) {
+                    justPressedSeen++
+                }
+                if (input.isKeyJustReleased(Key.SPACE)) {
+                    justReleasedSeen++
+                }
+            }
+        }
+        val scene = Scene().apply { addEntity(Entity().apply { addComponent(component) }) }
+        val loop = GameLoop(scene = scene, input = input, fixedDt = 1f / 60f)
+
+        loop.tick(0L)
+
+        input.onKeyDown(Key.SPACE)
+        input.onKeyUp(Key.SPACE)
+
+        loop.tick(5_000_000L)
+        loop.tick(10_000_000L)
+        loop.tick(20_000_000L)
+
+        assertEquals(1, justPressedSeen)
+        assertEquals(1, justReleasedSeen)
     }
 }

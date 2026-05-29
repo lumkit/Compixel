@@ -35,11 +35,13 @@ class GameLoop(
         accumulator += dt
 
         while (accumulator >= fixedDt) {
+            input.beginUpdate()
             val s = activeScene
             s?.update(fixedDt)
             if (s != null) {
                 physicsWorld?.step(s)
             }
+            input.endUpdate()
             accumulator -= fixedDt
         }
 
@@ -47,7 +49,6 @@ class GameLoop(
 
         frame.clear()
         activeScene?.render(frame)
-        input.endFrame()
         return frame.drain()
     }
 

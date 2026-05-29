@@ -7,8 +7,8 @@ class InputState {
 
     private val pendingPressed = mutableSetOf<Key>()
     private val pendingReleased = mutableSetOf<Key>()
-    private var activePressed = mutableSetOf<Key>()
-    private var activeReleased = mutableSetOf<Key>()
+    private val activePressed = mutableSetOf<Key>()
+    private val activeReleased = mutableSetOf<Key>()
 
     var pointerPosition: Vec2 = Vec2.ZERO
         private set
@@ -59,14 +59,28 @@ class InputState {
         isPointerDown = false
     }
 
-    fun endFrame() {
-        activePressed = pendingPressed.toMutableSet()
-        activeReleased = pendingReleased.toMutableSet()
+    fun beginUpdate() {
+        activePressed.clear()
+        activePressed.addAll(pendingPressed)
+        activeReleased.clear()
+        activeReleased.addAll(pendingReleased)
         pendingPressed.clear()
         pendingReleased.clear()
+
         activePointerPressed = pendingPointerPressed
         activePointerReleased = pendingPointerReleased
         pendingPointerPressed = false
         pendingPointerReleased = false
+    }
+
+    fun endUpdate() {
+        activePressed.clear()
+        activeReleased.clear()
+        activePointerPressed = false
+        activePointerReleased = false
+    }
+
+    fun endFrame() {
+        beginUpdate()
     }
 }

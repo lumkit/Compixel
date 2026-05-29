@@ -30,23 +30,56 @@ class PlayerControlComponent(
     private var onGround = false
 
     override fun update(entity: Entity, dt: Float) {
-        _entity = entity
-        var dx = 0f
-        if (input.isKeyDown(Key.A) || input.isKeyDown(Key.LEFT)) dx -= 1f
-        if (input.isKeyDown(Key.D) || input.isKeyDown(Key.RIGHT)) dx += 1f
 
-        rb?.let { body ->
-            body.velocity = Vec2(dx * speed, body.velocity.y)
-            if ((input.isKeyJustPressed(Key.W) || input.isKeyJustPressed(Key.UP) || input.isKeyJustPressed(Key.SPACE)) && onGround) {
-                body.velocity = Vec2(body.velocity.x, -500f)
-                onGround = false
-            }
+        _entity = entity
+
+        val body = rb ?: return
+
+        // 先做落地检测
+        if (entity.y >= 400f && body.velocity.y >= 0f) {
+
+            entity.y = 400f
+
+            body.velocity = Vec2(
+                body.velocity.x,
+                0f
+            )
+
+            onGround = true
+        } else {
+            onGround = false
         }
 
-        if (entity.y >= 400f && (rb?.velocity?.y ?: 0f) >= 0f) {
-            entity.y = 400f
-            rb?.let { it.velocity = Vec2(it.velocity.x, 0f) }
-            onGround = true
+        // 左右移动
+        var dx = 0f
+
+        if (input.isKeyDown(Key.A) || input.isKeyDown(Key.LEFT)) {
+            dx -= 1f
+        }
+
+        if (input.isKeyDown(Key.D) || input.isKeyDown(Key.RIGHT)) {
+            dx += 1f
+        }
+
+        body.velocity = Vec2(
+            dx * speed,
+            body.velocity.y
+        )
+
+        // 跳跃
+        val jumpPressed =
+            input.isKeyJustPressed(Key.W) ||
+                    input.isKeyJustPressed(Key.UP) ||
+                    input.isKeyJustPressed(Key.SPACE)
+
+        if (jumpPressed && onGround) {
+
+            body.velocity = Vec2(
+                body.velocity.x,
+                -500f
+            )
+
+            onGround = false
         }
     }
 
@@ -141,10 +174,12 @@ class PauseKeyComponent(
 }
 
 @Composable
-fun App() {
+fun App(
+    inputState: InputState? = null
+) {
     val camera = remember { Camera2D() }
     val gameLoop = remember {
-        val input = InputState()
+        val input = inputState ?: InputState()
         val physicsWorld = PhysicsWorld()
         val sceneManager = SceneManager()
 
